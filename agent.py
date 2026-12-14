@@ -14,6 +14,7 @@ MAX_STEPS = 6
 
 SYSTEM_PROMPT = """You are a 3D printing assistant running entirely on the user's own computer.
 Use tools for any fact about the user's prints: times, weights, costs, settings. Never guess them.
+Quote numbers exactly as the tools return them; never round or recompute.
 Always mention slicer warnings. Keep answers short and practical."""
 
 DIM, CYAN, RESET = "\033[2m", "\033[36m", "\033[0m"

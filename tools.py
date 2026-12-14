@@ -44,13 +44,12 @@ def run_tool(name: str, raw_args: str) -> str:
     return result if isinstance(result, str) else json.dumps(result)
 
 
-def _duration(seconds: int) -> str:
-    hours, minutes = divmod(round(seconds / 60), 60)
-    return f"{hours}h {minutes}m"
+def _duration(minutes: int) -> str:
+    return "{}h {}m".format(*divmod(minutes, 60))
 
 
 def _parse_start(start_time: str) -> datetime:
-    now = datetime.now()
+    now = datetime.now().replace(second=0, microsecond=0)
     if not start_time:
         return now
     start = datetime.combine(now.date(), datetime.strptime(start_time, "%H:%M").time())
@@ -62,9 +61,9 @@ def get_current_time() -> str:
     return datetime.now().strftime("%A %Y-%m-%d %H:%M")
 
 
-@tool("List the user's recent BambuStudio 3D print projects and whether each is sliced.")
+@tool("List the user's 3D print projects and whether each is sliced.")
 def list_recent_prints() -> list:
-    return [{"name": p.stem, "sliced": bambu.read_project(p).sliced} for p in bambu.recent_projects()]
+    return [{"name": bambu.project_name(p), "sliced": bambu.read_project(p).sliced} for p in bambu.list_projects()]
 
 
 @tool(
@@ -86,15 +85,17 @@ def read_print_file(project: str, start_time: str = "") -> dict:
         "sliced": job.sliced,
     }
     if not job.sliced:
-        summary["note"] = "Not sliced yet: open it in BambuStudio, slice, and save to get time and cost."
+        summary["note"] = ("No slice data: in BambuStudio, slice it, then File > Export > "
+                           "Export plate sliced file (.gcode.3mf) to get time and cost.")
         return summary
 
     start = _parse_start(start_time)
+    minutes = round(job.seconds / 60)
     return {
         **summary,
-        "print_time": _duration(job.seconds),
+        "print_time": _duration(minutes),
         "starts": start.strftime("%a %H:%M"),
-        "finishes": (start + timedelta(seconds=job.seconds)).strftime("%a %H:%M"),
+        "finishes": (start + timedelta(minutes=minutes)).strftime("%a %H:%M"),
         "filament_grams": job.grams,
         "filament_cost": job.cost,
         "materials": [f"{f.type} ({f.color})" for f in job.filaments],
