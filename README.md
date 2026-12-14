@@ -81,11 +81,11 @@ mimik's pitch is device-first AI: intelligence that runs where the machines are,
 
 ## What I ran into
 
-- **Studio's bundled model backend failed to load on macOS 15.** `libmimoe-ml-genai.dylib` in Studio 1.0.39 is built for macOS 27 (`minos 27.0`) and needs `posix_spawn_file_actions_addchdir`, which macOS 15 doesn't have. Every GGUF model failed with `load_model_start failed`. The same backend version (1.38.1) in the mimOE-SE GitHub release is built for macOS 15.1 and uses `…_addchdir_np` instead. Swapping those two binaries into `~/.mimoe/extensions/backends/` fixed it.
-- **Unsupported request options are silently ignored.** `response_format`, `json_schema` and `grammar` were all accepted without error but had no effect, so I don't rely on constrained output.
-- **Saved projects don't keep slice results.** I assumed slicing and saving would store time and filament in the `.3mf`. Testing showed only **File › Export › Export plate sliced file** (`.gcode.3mf`) does, so I corrected the tool's guidance for unsliced files.
-- **A tool that contradicted itself.** `read_print_file` rounded the duration (1h 14m) but truncated the finish time (00:43), so the model "corrected" the duration to 1h 13m. The tool now derives both from the same rounded minutes, and the system prompt tells the model to quote tool numbers exactly. Lesson: when a small model seems to get a number wrong, check whether the tool handed it inconsistent data.
-- **Reasoning comes back separately.** mimOE returns Qwen's thinking in `reasoning_content`, apart from `content` and `tool_calls`. The agent can show it for debugging, and it never ends up in the answer.
+- **Studio's model backend wouldn't load on macOS 15.** Its bundled llama.cpp library targets macOS 27 and needs a system call macOS 15 lacks. I swapped in the same backend version from the mimOE-SE GitHub release, which is built for macOS 15.
+- **SmolLM2 can't call tools.** It accepts `tools` but never uses them, because its chat template has no tool support. With SmolLM2, `response_format` and `grammar` were silently ignored too. Qwen3.5-4B handles tool calls natively.
+- **Saved projects don't keep slice results.** Only exported sliced files (`.gcode.3mf`) do, so the tool tells users to export.
+- **My tool contradicted itself.** It rounded the duration but truncated the finish time, and the model "fixed" the mismatch. Both now come from the same rounded value.
+- **Reasoning comes back separately** in `reasoning_content`, so it never ends up in the answer.
 
 ## Next steps
 
